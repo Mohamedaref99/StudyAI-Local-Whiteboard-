@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StuddyAI — معلمك الشخصي بالصوت الطبيعي والصبورة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700&family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+
+  <!-- ================= 1. شاشة البداية ================= -->
+  <div id="welcome-screen" class="welcome-screen">
+    <div class="top-nav-pills">
+      <button type="button" class="ghost-pill" onclick="openLectureModal()">🎙️ تلخيص محاضرة صوتية طويلة</button>
+      <button type="button" class="ghost-pill" onclick="openSummaryDrawer()">📚 الملخصات المحفوظة</button>
+    </div>
+
+    <h1 class="main-heading">What do you want to learn? <span class="ar-sub">اسأل بصوتك أو ارفع ملفك ليشرحه الدكتور على الصبورة</span></h1>
+
+    <div class="studdy-card">
+      <!-- أزرار الوضع + لغة الشرح -->
+      <div class="top-controls-row">
+        <div class="mode-tabs">
+          <button type="button" class="mode-pill active" onclick="selectMode('Topic', this)">📖 شرح</button>
+          <button type="button" class="mode-pill" onclick="selectMode('Exam Prep', this)">⚡ امتحان</button>
+          <button type="button" class="mode-pill" onclick="selectMode('Homework', this)">✏️ واجب</button>
+        </div>
+
+        <select id="lang-select" class="lang-select" title="لغة صوت الشرح">
+          <option value="auto">🌐 تلقائي (عربي / EN)</option>
+          <option value="ar">🇪🇬🇸🇦 عربي + مصطلحات EN</option>
+          <option value="en">🇺🇸 English Only</option>
+        </select>
+      </div>
+
+      <!-- اختيار شخصية الدكتور/المعلم وصوته البشري -->
+      <div class="tutor-selector-row three-cols">
+        <button type="button" class="tutor-card active" id="tutor-shakir" onclick="selectTutor('shakir')">
+          <div class="avatar-ring" id="preview-shakir"></div>
+          <div class="tutor-meta">
+            <strong>د. شاكر · Shakir</strong>
+            <small>صوت دكتور مصري دافئ</small>
+          </div>
+        </button>
+
+        <button type="button" class="tutor-card" id="tutor-fahad" onclick="selectTutor('fahad')">
+          <div class="avatar-ring" id="preview-fahad"></div>
+          <div class="tutor-meta">
+            <strong>د. فهد · Fahad</strong>
+            <small>صوت عربي فصيح / خليجي</small>
+          </div>
+        </button>
+
+        <button type="button" class="tutor-card" id="tutor-sara" onclick="selectTutor('sara')">
+          <div class="avatar-ring" id="preview-sara"></div>
+          <div class="tutor-meta">
+            <strong>د. سارة · Sara</strong>
+            <small>صوت أنثوي واضح وطبيعي</small>
+          </div>
+        </button>
+      </div>
+
+      <!-- مربع إدخال السؤال -->
+      <textarea
+        id="welcome-prompt"
+        rows="3"
+        placeholder="اكتب سؤالك هنا أو ارفع ملف PDF/صورة، أو اضغط على زر التحدث بالأسفل واسأل بصوتك مباشرة..."
+      ></textarea>
+
+      <!-- مؤشر الاستماع الحي عند الضغط على زر التحدث في شاشة البداية -->
+      <div id="welcome-voice-bar" class="voice-recording-strip hidden">
+        <div class="wave-bars">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <span id="welcome-voice-status">أستمع إليك الآن... تحدث بسؤالك (سيرسل تلقائياً عند صمتك أو اضغط إرسال)</span>
+        <button type="button" class="stop-send-pill" onclick="finishVoiceRecording()">إرسال الآن ➤</button>
+      </div>
+
+      <!-- معاينة الملف المرفق -->
+      <div id="welcome-file-chip" class="attached-chip hidden">
+        <span>📄</span>
+        <span id="welcome-file-name">My_Notes.pdf</span>
+        <button type="button" onclick="clearAttachedFile()">✕</button>
+      </div>
+
+      <!-- أزرار الإرفاق والتحدث والبدء -->
+      <div class="card-bottom-bar">
+        <div class="left-actions">
+          <input type="file" id="study-file-input" accept=".pdf,image/*" hidden onchange="handleFileSelect(event)" />
+          <button type="button" class="outline-pill-btn" onclick="document.getElementById('study-file-input').click()">
+            📎 ارفع ملف / صورة
+          </button>
+          <button type="button" class="voice-ask-pill" id="welcome-mic-btn" onclick="toggleVoiceCapture('welcome')">
+            🎤 تحدث واسأل بصوتك
+          </button>
+        </div>
+
+        <button type="button" class="start-blue-btn" id="start-lesson-btn" onclick="startLessonFromWelcome()">
+          ابدأ الشرح ✨
+        </button>
+      </div>
+    </div>
+
+    <!-- أمثلة سريعة -->
+    <div class="quick-examples">
+      <button type="button" class="example-pill" onclick="quickStart('اشرح لي القوة المغناطيسية F = qvB ومسار الشحنة الدائري بالرسم على الصبورة ثم لخصها')">
+        ✨ شرح القوة المغناطيسية بالرسم
+      </button>
+      <button type="button" class="example-pill" onclick="quickStart('Explain Petri Nets with places, transitions, and tokens step by step in fluent English then summarize')">
+        ✨ Explain Petri Nets (Fluent English)
+      </button>
+      <button type="button" class="example-pill" onclick="quickStart('حل المعادلة التربيعية 2x^2 + 5x - 3 = 0 خطوة بخطوة على الصبورة')">
+        ✨ حل معادلة تربيعية خطوة بخطوة
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= 2. شاشة الصبورة البيضاء الكاملة ================= -->
+  <div id="board-screen" class="board-screen hidden">
+    <div class="board-top-left">
+      <button type="button" class="round-glass-btn" title="العودة للبداية" onclick="returnToWelcome()">☰</button>
+      <span id="board-lesson-badge" class="lesson-badge">Studdy AI Whiteboard</span>
+    </div>
+
+    <div class="board-top-right">
+      <button type="button" class="glass-pill-btn" onclick="requestQuizOnBoard()">📝 اختبرني (Quiz)</button>
+      <button type="button" class="glass-pill-btn" onclick="openSummaryDrawer()">📄 الملخص الكامل</button>
+      <button type="button" class="round-glass-btn" title="حفظ الصبورة كصورة" onclick="downloadBoardImage()">⬇</button>
+    </div>
+
+    <canvas id="studdy-canvas"></canvas>
+
+    <!-- أسفل اليسار: شخصية الدكتور + أزرار التحكم -->
+    <div class="tutor-dock-left">
+      <div class="tutor-avatar-box" id="tutor-avatar-container">
+        <div id="speech-bubble" class="speech-bubble hidden">أهلاً بيك! 👋</div>
+        <div id="active-tutor-svg" class="tutor-circle"></div>
+      </div>
+
+      <div class="playback-pills">
+        <button type="button" class="round-glass-btn" id="pause-resume-btn" title="إيقاف / استئناف الصوت" onclick="togglePlayPause()">⏸</button>
+        <button type="button" class="round-glass-btn" title="إعادة الخطوة الحالية" onclick="replayStep()">↻</button>
+        <button type="button" class="round-glass-btn" title="الخطوة التالية" onclick="skipToNextStep()">⏭</button>
+        <button type="button" class="speed-pill" id="rate-pill" onclick="cycleRate()">1.0x</button>
+      </div>
+    </div>
+
+    <!-- أسفل المنتصف: الترجمة الفورية لكلام الدكتور -->
+    <div class="live-subtitle-box" id="live-subtitle">
+      جاري تحضير الصبورة والشرح...
+    </div>
+
+    <!-- أسفل اليمين: زر الكيبورد + زر المايك الكبير المتفاعل مع الصوت -->
+    <div class="interaction-dock-right">
+      <div id="floating-chat-bar" class="floating-chat-bar hidden">
+        <input
+          type="text"
+          id="followup-input"
+          placeholder="اسأل الدكتور أو اطلب توضيحاً..."
+          onkeydown="if(event.key === 'Enter') sendFollowupQuestion()"
+        />
+        <button type="button" class="mini-send-btn" onclick="document.getElementById('study-file-input').click()" title="إرفاق ملف">📎</button>
+        <button type="button" class="mini-send-btn primary" onclick="sendFollowupQuestion()">➤</button>
+      </div>
+
+      <button type="button" class="round-glass-btn" title="اكتب سؤالك" onclick="toggleTextInputBar()">⌨️</button>
+
+      <div class="mic-wrapper">
+        <div id="board-mic-toast" class="mic-toast hidden">
+          <span class="mini-pulse"></span>
+          <span id="board-mic-text">تحدث الآن... اضغط للإرسال</span>
+        </div>
+        <button type="button" class="big-mic-btn" id="board-mic-btn" title="اضغط للتحدث وسؤال الدكتور بصوتك" onclick="toggleVoiceCapture('board')">
+          🎤
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3. نافذة الملخص النهائي ================= -->
+  <div id="summary-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeSummaryDrawer()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>📄 ملخص الدرس الشامل</h3>
+        <button type="button" class="round-glass-btn" onclick="closeSummaryDrawer()">✕</button>
+      </div>
+      <div id="summary-markdown-body" class="modal-body markdown-body">
+        لا يوجد ملخص بعد.
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 4. نافذة تسجيل وتلخيص المحاضرات الطويلة ================= -->
+  <div id="lecture-modal" class="modal-backdrop hidden" onclick="if(event.target===this) closeLectureModal()">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3>🎙️ تسجيل وتلخيص المحاضرات الطويلة</h3>
+        <button type="button" class="round-glass-btn" onclick="closeLectureModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; gap:0.8rem; align-items:center; margin-bottom:1rem;">
+          <button type="button" class="start-blue-btn" id="lec-record-btn" onclick="toggleLectureRecording()">بدء تسجيل المحاضرة</button>
+          <span id="lec-timer" style="font-weight:700; font-size:1.1rem;">00:00</span>
+        </div>
+        <div style="display:flex; gap:0.6rem; margin-bottom:1rem;">
+          <input type="file" id="lec-audio-file" accept="audio/*" />
+          <button type="button" class="outline-pill-btn" onclick="uploadLectureAudioFile()">تلخيص ملف صوتي</button>
+        </div>
+        <div id="lec-summary-result" class="markdown-body" style="background:#f8fafc; padding:1rem; border-radius:12px; min-height:160px;">
+          سيظهر ملخص المحاضرة هنا...
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
