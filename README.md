@@ -33,6 +33,7 @@ py -m pip install -r requirements.txt
 Create a .env file inside the backend/ folder and add your Gemini API key:
 
 GEMINI_API_KEY=your_api_key_here
+
 4. Run the server
 ```Bash
 py -m uvicorn main:app --reload
