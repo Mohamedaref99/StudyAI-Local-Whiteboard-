@@ -23,3 +23,22 @@ A lightweight, self-hosted AI study tutor that combines **natural neural voice c
 ```bash
 git clone [https://github.com/Mohamedaref99/](https://github.com/Mohamedaref99/)<YOUR_REPO_NAME>.git
 cd <YOUR_REPO_NAME>
+```
+2. Install backend dependencies
+```Bash
+cd backend
+py -m pip install -r requirements.txt
+```
+3. Configure environment variables
+Create a .env file inside the backend/ folder and add your Gemini API key:
+
+GEMINI_API_KEY=your_api_key_here
+4. Run the server
+```Bash
+py -m uvicorn main:app --reload
+```
+5. Open the app
+Visit http://127.0.0.1:8000 in your browser.
+
+📄 License
+This project is licensed under the MIT License.
